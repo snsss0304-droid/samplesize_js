@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample Size Calculator — คำนวณขนาดตัวอย่างสำหรับงานวิจัยทางคลินิก</title>
+  <meta name="description" content="เครื่องมือคำนวณขนาดตัวอย่างสำหรับแพทย์และนักวิจัย 15 รูปแบบการศึกษา พร้อมข้อความระเบียบวิธีวิจัยไทย/อังกฤษ และรายงาน PDF">
+  <meta name="theme-color" content="#B85200">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="nav" id="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#/">Sample Size Calculator</a>
+      <div class="menu" id="menu"></div>
+      <a class="btn btn-sm btn-booking" id="nav-booking" target="_blank" rel="noopener"></a>
+      <button class="burger" id="burger" aria-label="เมนู" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <main id="app"></main>
+
+  <footer>
+    <div class="container" id="footer"></div>
+  </footer>
+
+  <dialog class="report" id="report" aria-labelledby="report-title">
+    <div class="report-head">
+      <h2 id="report-title">รายงานการคำนวณขนาดตัวอย่าง</h2>
+      <button class="btn btn-sm btn-outline" data-close>ปิด</button>
+    </div>
+    <div id="print-area"></div>
+    <div class="report-foot">
+      <button class="btn btn-sm btn-outline" data-close>ปิด</button>
+      <button class="btn btn-sm" id="do-print">พิมพ์ / บันทึกเป็น PDF</button>
+    </div>
+  </dialog>
+
+  <div id="print-root" aria-hidden="true"></div>
+
+  <script src="js/stats.js"></script>
+  <script src="js/samplesize.js"></script>
+  <script src="js/calculators.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // ยกเลิก service worker ที่ค้างจากเวอร์ชัน Shinylive เดิม (ถ้ามี)
+    if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  </script>
+</body>
+</html>
