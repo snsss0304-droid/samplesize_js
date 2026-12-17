@@ -577,6 +577,72 @@
     }
   };
 
+  // ===========================================================================
+  // 16. ROC CURVE — test AUC vs 0.5 or compare two AUCs
+  // ===========================================================================
+  C.roc = {
+    title: "ROC curve: ทดสอบ / เปรียบเทียบ AUC",
+    subtitle: "ทดสอบว่า AUC ต่างจาก 0.5 (Obuchowski; pROC::power.roc.test) หรือเปรียบเทียบ AUC ของ 2 การทดสอบ (Hanley & McNeil, 1982/1983)",
+    fields: [
+      { t: "select", id: "mode", label: "ประเภทการทดสอบ", v: "one", opts: [["1 ROC curve (เทียบกับ AUC = 0.5)", "one"], ["2 ROC curves (เปรียบเทียบ 2 AUC)", "two"]] },
+      when(v => v.mode === "one", num("auc1", "AUC ที่คาดว่าจะพบ", 0.80, 0.51, 0.99, 0.01)),
+      when(v => v.mode === "two", num("auc_a", "AUC ของการทดสอบที่ 1", 0.85, 0.51, 0.99, 0.01), num("auc_b", "AUC ของการทดสอบที่ 2", 0.70, 0.51, 0.99, 0.01),
+        { t: "radio", id: "paired", label: "รูปแบบข้อมูล", v: "yes", stack: true, opts: [["จับคู่ (ทั้งสองการทดสอบทำในผู้ป่วยกลุ่มเดียวกัน)", "yes"], ["อิสระ (คนละกลุ่มกัน)", "no"]] },
+        when(v => v.paired === "yes", range("corr", "สหสัมพันธ์ (r) ระหว่าง 2 การทดสอบ", 0, 0.95, 0.5, 0.05),
+          hint("ถ้าไม่ทราบ ค่าที่พบบ่อยอยู่ระหว่าง 0.3–0.6"))),
+      num("kappa", "อัตราส่วน Controls / Cases (κ)", 1, 0.1, 10, 0.1),
+      hint("Cases = กลุ่มที่เป็นโรค, Controls = กลุ่มที่ไม่เป็นโรค เช่น κ = 2 หมายถึงกลุ่มไม่เป็นโรคมากกว่า 2 เท่า"),
+      { t: "select", id: "alt", label: "สมมติฐานทางเลือก (H₁)", v: "two.sided", opts: [["สองทาง (Two-sided)", "two.sided"], ["ทางเดียว (One-sided)", "one.sided"]] },
+      ALPHA, POWER
+    ],
+    compute(v) {
+      const a = +v.alpha, pw = +v.power, k = v.kappa, two = v.mode === "two", alt = v.alt;
+      need(k > 0, "κ (Controls / Cases) ต้องมากกว่า 0");
+      let r, fun;
+      if (!two) {
+        need(v.auc1 > 0.5 && v.auc1 < 1, "AUC ต้องอยู่ระหว่าง 0.5 ถึง 1");
+        r = SS.rocOne(v.auc1, a, pw, k, alt);
+        fun = p => SS.rocOne(v.auc1, a, p, k, alt);
+      } else {
+        need(v.auc_a > 0.5 && v.auc_a < 1 && v.auc_b > 0.5 && v.auc_b < 1, "AUC ทั้งสองค่าต้องอยู่ระหว่าง 0.5 ถึง 1");
+        need(v.auc_a !== v.auc_b, "AUC ทั้งสองค่าต้องไม่เท่ากัน");
+        const pd = v.paired === "yes";
+        r = SS.rocTwo(v.auc_a, v.auc_b, a, pw, k, alt, pd, v.corr);
+        need(isFinite(r.nCases), "ไม่สามารถคำนวณได้ กรุณาตรวจสอบค่าพารามิเตอร์ (เช่น ผลต่าง AUC อาจน้อยเกินไป)");
+        fun = p => SS.rocTwo(v.auc_a, v.auc_b, a, p, k, alt, pd, v.corr);
+      }
+      const nc = up(r.nCases), nk = up(r.nControls), tot = nc + nk;
+      const altT = alt === "two.sided" ? "สองทาง (two-sided test)" : "ทางเดียว (one-sided test)", altE = alt === "two.sided" ? "two-sided" : "one-sided";
+      const base = { groups: [G("Cases (กลุ่มเป็นโรค)", r.nCases, "cases"), G("Controls (กลุ่มไม่เป็นโรค)", r.nControls, "controls")],
+        curve: { type: "power", fun, power: pw, tab: "กราฟ Power กับขนาดตัวอย่าง", title: "กราฟ Power กับขนาดตัวอย่าง" } };
+      if (!two) return Object.assign(base, {
+        method: "One ROC curve (Obuchowski; pROC)",
+        params: [["Test", "One ROC curve vs AUC = 0.5"], ["Expected AUC", s(v.auc1)], ["Controls / Cases (κ)", s(k)], ["Alternative", altE], ["Alpha", s(a)], ["Power", pct(pw)],
+          ["V0 (null variance)", fmt(r.v0, 4)], ["V(AUC)", fmt(r.va, 4)]],
+        textTh: `การคำนวณขนาดตัวอย่างสำหรับประเมินความแม่นยำของการทดสอบวินิจฉัยด้วยกราฟ ROC (One ROC curve test) ใช้วิธีของ Obuchowski (สูตรเดียวกับฟังก์ชัน power.roc.test ในแพ็กเกจ pROC ของโปรแกรม R) โดยกำหนดค่าพื้นที่ใต้กราฟ ROC ที่คาดหวัง (Expected AUC) เท่ากับ ${f(v.auc1, 2)} เปรียบเทียบกับค่าสมมติฐานศูนย์ AUC = 0.50 ที่ระดับนัยสำคัญทางสถิติ (alpha) เท่ากับ ${f(a, 2)} กำลังการทดสอบ (power) ร้อยละ ${fmt(pw * 100)} แบบทดสอบ${altT} และอัตราส่วนกลุ่มควบคุมต่อกลุ่มศึกษา (Controls:Cases) เท่ากับ ${f(k, 1)}:1 ต้องใช้กลุ่มศึกษา (Cases) อย่างน้อย ${fmt(nc)} คน และกลุ่มควบคุม (Controls) ${fmt(nk)} คน รวมทั้งสิ้น ${fmt(tot)} คน`,
+        textEn: `Sample size calculation for evaluating diagnostic performance using a single ROC curve was performed with the method of Obuchowski (as implemented in the power.roc.test function of the pROC package in R). Assuming an expected area under the ROC curve (AUC) of ${f(v.auc1, 2)} compared with the null hypothesis AUC of 0.50, a ${altE} significance level (alpha) of ${f(a, 2)}, a statistical power of ${fmt(pw * 100)}%, and a control-to-case allocation ratio of ${f(k, 1)}:1, a minimum of ${fmt(nc)} cases and ${fmt(nk)} controls (total N = ${fmt(tot)}) is required.`,
+        formula: R`<p>\(H_0: \text{AUC} = 0.50\) vs \(H_1: \text{AUC} \neq 0.50\) — \(n_1\) = จำนวน Cases, \(n_0 = \kappa n_1\) = จำนวน Controls</p>$$n_1 = \frac{\left(Z_{\alpha}\sqrt{V_0} + Z_{\beta}\sqrt{V(\theta)}\right)^2}{(\theta - 0.5)^2}$$$$V_0 = 0.0792\left(1 + \frac{1}{\kappa}\right),\qquad V(\theta) = 0.0099\,e^{-A^2/2}\left[(5A^2 + 8) + \frac{A^2 + 8}{\kappa}\right],\quad A = 1.414\,\Phi^{-1}(\theta)$$<p>ใช้ \(Z_{1-\alpha/2}\) สำหรับการทดสอบสองทาง</p>`,
+        refs: ["Obuchowski NA, McClish DK. Sample size determination for diagnostic accuracy studies involving binormal ROC curve indices. Stat Med. 1997;16:1529-42.",
+          "Obuchowski NA, Lieber ML, Wians FH. ROC curves in clinical chemistry: uses, misuses, and possible solutions. Clin Chem. 2004;50:1118-25.",
+          "Robin X, Turck N, Hainard A, et al. pROC: an open-source package for R and S+ to analyze and compare ROC curves. BMC Bioinformatics. 2011;12:77."]
+      });
+      const pd = v.paired === "yes", diff = Math.abs(v.auc_a - v.auc_b);
+      const dTh = pd ? `ข้อมูลแบบจับคู่ (Paired design) โดยกำหนดค่าสหสัมพันธ์ระหว่างการทดสอบทั้งสอง (r) เท่ากับ ${f(v.corr, 2)}` : "ข้อมูลแบบอิสระต่อกัน (Unpaired / Independent design)";
+      const dEn = pd ? `a paired design with an assumed correlation coefficient (r) of ${f(v.corr, 2)} between the two tests` : "an independent (unpaired) design";
+      return Object.assign(base, {
+        method: "Two ROC curves (Hanley & McNeil)",
+        params: [["Test", "Two ROC curves"], ["AUC1", s(v.auc_a)], ["AUC2", s(v.auc_b)], ["Difference", fmt(diff, 3)], ["Design", pd ? `paired (r = ${f(v.corr, 2)})` : "unpaired"],
+          ["Controls / Cases (κ)", s(k)], ["Alternative", altE], ["Alpha", s(a)], ["Power", pct(pw)]],
+        textTh: `การคำนวณขนาดตัวอย่างสำหรับเปรียบเทียบความแม่นยำระหว่างการทดสอบวินิจฉัย 2 วิธีด้วยกราฟ ROC (Two ROC curves) คำนวณตามวิธีของ Hanley และ McNeil (1982, 1983) โดยกำหนดค่า AUC ของการทดสอบที่ 1 เท่ากับ ${f(v.auc_a, 2)} และ AUC ของการทดสอบที่ 2 เท่ากับ ${f(v.auc_b, 2)} (ผลต่าง = ${f(diff, 2)}) ลักษณะ${dTh} ที่ระดับนัยสำคัญทางสถิติ (alpha) เท่ากับ ${f(a, 2)} กำลังการทดสอบ (power) ร้อยละ ${fmt(pw * 100)} แบบทดสอบ${altT} และอัตราส่วนกลุ่มควบคุมต่อกลุ่มศึกษา (Controls:Cases) เท่ากับ ${f(k, 1)}:1 ต้องใช้กลุ่มศึกษา (Cases) อย่างน้อย ${fmt(nc)} คน และกลุ่มควบคุม (Controls) ${fmt(nk)} คน รวมทั้งสิ้น ${fmt(tot)} คน`,
+        textEn: `Sample size calculation for comparing two ROC curves was based on the method of Hanley and McNeil (1982, 1983). Assuming AUC1 = ${f(v.auc_a, 2)} and AUC2 = ${f(v.auc_b, 2)} (absolute difference = ${f(diff, 2)}) under ${dEn}, with a ${altE} significance level (alpha) of ${f(a, 2)}, a statistical power of ${fmt(pw * 100)}%, and a control-to-case ratio of ${f(k, 1)}:1, a minimum of ${fmt(nc)} cases and ${fmt(nk)} controls (total N = ${fmt(tot)}) is required.`,
+        note: pd ? null : "การออกแบบแบบอิสระ (คนละกลุ่มผู้ป่วย) ต้องใช้ขนาดตัวอย่างมากกว่าแบบจับคู่ ถ้าทำได้ การให้ผู้ป่วยกลุ่มเดียวกันได้รับทั้งสองการทดสอบจะประหยัดกว่า",
+        formula: R`<p>\(H_0: \text{AUC}_1 = \text{AUC}_2\) vs \(H_1: \text{AUC}_1 \neq \text{AUC}_2\)</p>$$\text{Var}(\hat A_i) = \frac{A_i(1-A_i) + (n_1 - 1)(Q_{1i} - A_i^2) + (n_0 - 1)(Q_{2i} - A_i^2)}{n_1 n_0},\quad Q_{1i} = \frac{A_i}{2 - A_i},\; Q_{2i} = \frac{2A_i^2}{1 + A_i}$$$$\text{Paired: } \text{Var}(\hat A_1 - \hat A_2) = \text{Var}(\hat A_1) + \text{Var}(\hat A_2) - 2r\sqrt{\text{Var}(\hat A_1)\text{Var}(\hat A_2)}$$$$\text{Unpaired: } \text{Var}(\hat A_1) + \text{Var}(\hat A_2)$$<p>แก้สมการหา \(n_1\) (Cases) โดย \(n_0 = \kappa n_1\):</p>$$\frac{|A_1 - A_2|}{\sqrt{\text{Var}(\hat A_1 - \hat A_2)}} = Z_{\alpha} + Z_{\beta}$$`,
+        refs: ["Hanley JA, McNeil BJ. The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology. 1982;143:29-36.",
+          "Hanley JA, McNeil BJ. A method of comparing the areas under receiver operating characteristic curves derived from the same cases. Radiology. 1983;148:839-43."]
+      });
+    }
+  };
+
   const api = { CALCS: C, up, fmt, pct };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Calcs = api;

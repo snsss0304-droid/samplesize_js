@@ -17,7 +17,7 @@
     ["ประมาณค่า", ["survey", "prop_prec", "mean_prec", "two_prec"]],
     ["ทดสอบสมมติฐาน", ["means_test", "one_prop_test", "two_prop_test", "chisq", "cor_test"]],
     ["สหสัมพันธ์ & ความเที่ยง", ["cor_prec", "icc", "cronbach"]],
-    ["การทดสอบวินิจฉัย", ["sens_spec", "auc", "lr"]]
+    ["การทดสอบวินิจฉัย", ["sens_spec", "auc", "roc", "lr"]]
   ];
   const GUIDE = [
     ["ประมาณค่า", [["ต้องการหาความชุก / สัดส่วน / อัตราการเกิด", "prop_prec", "เช่น ความชุกของภาวะซึมเศร้าในผู้สูงอายุ"],
@@ -34,6 +34,7 @@
       ["ความเชื่อมั่นของแบบสอบถาม", "cronbach", "Cronbach's alpha"]]],
     ["การทดสอบวินิจฉัย", [["ความไว / ความจำเพาะ", "sens_spec", "Sensitivity, Specificity"],
       ["ความสามารถในการจำแนกโรค", "auc", "พื้นที่ใต้โค้ง ROC (AUC)"],
+      ["ทดสอบ AUC กับ 0.5 / เปรียบเทียบ AUC 2 การทดสอบ", "roc", "ROC curve power analysis"],
       ["Likelihood ratio ของการทดสอบ", "lr", "LR+ / LR−"]]]
   ];
 
@@ -87,7 +88,7 @@
       <section class="hero"><div class="hero-grid">
         <div>
           <h1>คำนวณขนาดตัวอย่างก่อนพบนักสถิติ</h1>
-          <p class="lead">สำหรับแพทย์และนักวิจัย ครอบคลุม 15 รูปแบบการศึกษา ได้ทั้งตัวเลขที่ต้องเก็บจริง ข้อความระเบียบวิธีวิจัยไทย/อังกฤษสำหรับโครงร่างและ IRB และรายงาน PDF สำหรับแนบตอนนัดหมาย</p>
+          <p class="lead">สำหรับแพทย์และนักวิจัย ครอบคลุม 16 รูปแบบการศึกษา ได้ทั้งตัวเลขที่ต้องเก็บจริง ข้อความระเบียบวิธีวิจัยไทย/อังกฤษสำหรับโครงร่างและ IRB และรายงาน PDF สำหรับแนบตอนนัดหมาย</p>
           <div class="actions">${bookingLink("btn")}<a class="btn btn-outline" href="#/about">วิธีใช้งาน</a></div>
         </div>
         <div class="card hero-card">
@@ -255,7 +256,7 @@
       <div class="vbox final"><div class="t">รวมเผื่อ dropout ${st.dropout}%</div><div class="v">${fmt(r.totalFin)}</div><div class="s">จำนวนที่ควรวางแผนเก็บจริง</div></div>
       ${r.extraBox ? `<div class="vbox"><div class="t">${esc(r.extraBox[0])}</div><div class="v">${esc(r.extraBox[1])}</div><div class="s">${esc(r.extraBox[2])}</div></div>` : ""}
     </div>` + (multi ? `<div class="boxes">${r.groups.map((g, i) => `<div class="vbox small"><div class="t">${esc(g.th)}</div><div class="v">${fmt(r.req[i])}</div><div class="s">เผื่อ dropout แล้ว ${fmt(r.fin[i])}</div></div>`).join("")}</div>` : "");
-    const tabs = TABS.filter(([k]) => k !== "curve" || r.curve);
+    const tabs = TABS.filter(([k]) => k !== "curve" || r.curve).map(([k, l]) => k === "curve" && r.curve.tab ? [k, r.curve.tab] : [k, l]);
     if (!tabs.some(([k]) => k === st.tab)) st.tab = "text";
     out.innerHTML = boxes + (r.note ? `<div class="alert alert-warn">${esc(r.note)}</div>` : "") +
       `<div class="card tabs"><div class="tablist" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === st.tab}">${l}</button>`).join("")}</div>
@@ -285,7 +286,7 @@
       p.innerHTML = `<div class="formula">${r.formula}</div>`;
       typeset(p);
     } else if (st.tab === "curve") {
-      p.innerHTML = `<div class="chart">${chartSVG(r.curve)}</div>`;
+      p.innerHTML = `<div class="chart">${chartSVG(r.curve, st.dropout)}</div>`;
     } else {
       p.innerHTML = `<ol class="refs">${r.refs.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
     }
@@ -314,33 +315,55 @@
     const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push(+v.toFixed(10));
     return t;
   }
-  function chartSVG(cv) {
+  // กราฟเส้นทั่วไป: series = [{pts:[[x,y]], color, dash, label}], hline, point
+  function lineChart(o) {
+    const W = 760, H = 360, L = 64, Rm = 20, T = 20, B = 56;
+    const xs = o.series.flatMap(sr => sr.pts.map(p => p[0])), ys = o.series.flatMap(sr => sr.pts.map(p => p[1])).concat(o.hline != null ? [o.hline] : [], o.point ? [o.point.y] : []);
+    const lo = Math.min(...xs), hi = Math.max(...xs);
+    let ymin = o.yZero ? 0 : Math.min(...ys), ymax = Math.max(...ys); const pad = (ymax - ymin) * 0.08 || 0.1;
+    if (!o.yZero) ymin = Math.max(0, ymin - pad); ymax += pad;
+    const X = x => L + (x - lo) / (hi - lo) * (W - L - Rm), Y = y => T + (1 - (y - ymin) / (ymax - ymin)) * (H - T - B);
+    const xt = niceTicks(lo, hi, 6), yt = niceTicks(ymin, ymax, 5);
+    const grid = yt.map(v => `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f4e6e3"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yfmt(v, yt)}</text>`).join("") +
+      xt.map(v => `<text x="${X(v)}" y="${H - B + 20}" text-anchor="middle">${o.xfmt(v)}</text>`).join("");
+    const lines = o.series.map(sr => `<path d="${sr.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("")}" fill="none" stroke="${sr.color}" stroke-width="${sr.width || 3}" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ""} stroke-linejoin="round"/>`).join("");
+    const pt = o.point, lx = pt ? X(pt.x) : 0, ly = pt ? Y(pt.y) : 0, anchorEnd = lx > W * 0.6;
+    const legend = o.series.concat(o.hlineLabel ? [{ color: "#7a6570", dash: "6 5", label: o.hlineLabel, width: 1.5 }] : [])
+      .map((sr, i) => `<line x1="0" x2="24" y1="${6 + i * 20}" y2="${6 + i * 20}" stroke="${sr.color}" stroke-width="${sr.width || 3}" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ""}/><text x="32" y="${10 + i * 20}">${esc(sr.label)}</text>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">${grid}
+      <line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="#d9c4c0"/><line x1="${L}" x2="${W - Rm}" y1="${H - B}" y2="${H - B}" stroke="#d9c4c0"/>
+      ${o.hline != null ? `<line x1="${L}" x2="${W - Rm}" y1="${Y(o.hline)}" y2="${Y(o.hline)}" stroke="#7a6570" stroke-dasharray="6 5"/>` : ""}
+      ${lines}
+      ${pt ? `<circle cx="${lx}" cy="${ly}" r="7" fill="#F47C0B" stroke="#fff" stroke-width="3"/><text x="${lx + (anchorEnd ? -14 : 14)}" y="${ly - 14}" text-anchor="${anchorEnd ? "end" : "start"}" style="fill:#3a2a33;font-weight:600">${esc(pt.label)}</text>` : ""}
+      <text x="${(L + W - Rm) / 2}" y="${H - 10}" text-anchor="middle">${esc(o.xlab)}</text>
+      <text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${esc(o.ylab)}</text>
+      <g transform="translate(${o.legendLeft ? L + 12 : W - Rm - 230} ${T + 6})">${legend}</g></svg>`;
+  }
+  function chartSVG(cv, dropout = 0) {
+    if (cv.type === "power") return powerChart(cv, dropout);
     const n0 = up(cv.n), lo = Math.max(cv.min, n0 * 0.25), hi = Math.max(n0 * 2.5, cv.min + 20);
     const pts = [];
     for (let i = 0; i <= 120; i++) { const n = lo + (hi - lo) * i / 120; let w; try { w = cv.fun(n); } catch { w = NaN; } if (isFinite(w)) pts.push([n, w]); }
     const w0 = cv.fun(n0);
-    const W = 760, H = 360, L = 64, Rm = 20, T = 20, B = 56;
-    const ys = pts.map(p => p[1]).concat([cv.target, w0]);
-    let ymin = Math.min(...ys), ymax = Math.max(...ys); const pad = (ymax - ymin) * 0.08 || 0.1; ymin = Math.max(0, ymin - pad); ymax += pad;
-    const X = n => L + (n - lo) / (hi - lo) * (W - L - Rm), Y = w => T + (1 - (w - ymin) / (ymax - ymin)) * (H - T - B);
-    const xt = niceTicks(lo, hi, 6), yt = niceTicks(ymin, ymax, 5);
-    const dec = yt.length > 1 ? Math.max(0, -Math.floor(Math.log10(yt[1] - yt[0])) + 1) : 2;
-    const grid = yt.map(v => `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f4e6e3"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(Math.min(dec, 4))}</text>`).join("") +
-      xt.map(v => `<text x="${X(v)}" y="${H - B + 20}" text-anchor="middle">${fmt(v)}</text>`).join("");
-    const path = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
-    const lx = X(n0), ly = Y(w0), anchorEnd = lx > W * 0.6;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟความกว้างช่วงเชื่อมั่นตามขนาดตัวอย่าง">
-      ${grid}
-      <line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="#d9c4c0"/><line x1="${L}" x2="${W - Rm}" y1="${H - B}" y2="${H - B}" stroke="#d9c4c0"/>
-      <line x1="${L}" x2="${W - Rm}" y1="${Y(cv.target)}" y2="${Y(cv.target)}" stroke="#7a6570" stroke-dasharray="6 5"/>
-      <path d="${path}" fill="none" stroke="#B85200" stroke-width="3" stroke-linejoin="round"/>
-      <circle cx="${lx}" cy="${ly}" r="7" fill="#F47C0B" stroke="#fff" stroke-width="3"/>
-      <text x="${lx + (anchorEnd ? -14 : 14)}" y="${ly - 14}" text-anchor="${anchorEnd ? "end" : "start"}" style="fill:#3a2a33;font-weight:600">n = ${fmt(n0)} · ความกว้าง ${w0.toFixed(3)}</text>
-      <text x="${(L + W - Rm) / 2}" y="${H - 10}" text-anchor="middle">${esc(cv.xlab)}</text>
-      <text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">ความกว้างช่วงเชื่อมั่น (CI width)</text>
-      <g transform="translate(${W - Rm - 210} ${T + 6})"><line x1="0" x2="24" y1="6" y2="6" stroke="#B85200" stroke-width="3"/><text x="32" y="10">ความกว้างตามขนาดตัวอย่าง</text>
-        <line x1="0" x2="24" y1="26" y2="26" stroke="#7a6570" stroke-dasharray="6 5"/><text x="32" y="30">ความกว้างเป้าหมาย</text></g>
-    </svg>`;
+    return lineChart({ series: [{ pts, color: "#B85200", label: "ความกว้างตามขนาดตัวอย่าง" }], hline: cv.target, hlineLabel: "ความกว้างเป้าหมาย",
+      point: { x: n0, y: w0, label: `n = ${fmt(n0)} · ความกว้าง ${w0.toFixed(3)}` }, xlab: cv.xlab, ylab: "ความกว้างช่วงเชื่อมั่น (CI width)",
+      xfmt: v => fmt(v), yfmt: (v, t) => v.toFixed(Math.min(4, t.length > 1 ? Math.max(0, -Math.floor(Math.log10(t[1] - t[0])) + 1) : 2)),
+      aria: "กราฟความกว้างช่วงเชื่อมั่นตามขนาดตัวอย่าง" });
+  }
+  function powerChart(cv, dropout) {
+    const d = dropout / 100, base = [], fin = [];
+    for (let p = 0.5; p <= 0.9901; p += 0.01) {
+      let o; try { o = cv.fun(+p.toFixed(2)); } catch { continue; }
+      if (!isFinite(o.nCases)) continue;
+      const c = up(o.nCases), k = up(o.nControls);
+      base.push([p, c + k]); fin.push([p, Math.ceil(c / (1 - d)) + Math.ceil(k / (1 - d))]);
+    }
+    const cur = cv.fun(cv.power), cc = up(cur.nCases), ck = up(cur.nControls), curFin = Math.ceil(cc / (1 - d)) + Math.ceil(ck / (1 - d));
+    const series = [{ pts: fin, color: "#B85200", label: dropout > 0 ? `รวมเผื่อ dropout ${dropout}%` : "ขนาดตัวอย่างรวม" }];
+    if (dropout > 0) series.push({ pts: base, color: "#7a6570", dash: "6 5", width: 2, label: "ขั้นต่ำ (ไม่เผื่อ dropout)" });
+    return lineChart({ series, yZero: true, legendLeft: true, point: { x: cv.power, y: curFin, label: `power ${Math.round(cv.power * 100)}% · N = ${fmt(curFin)}` },
+      xlab: "อำนาจการทดสอบ (Power, 1 − β)", ylab: "ขนาดตัวอย่างรวม (Cases + Controls)", xfmt: v => Math.round(v * 100) + "%", yfmt: v => fmt(v),
+      aria: "กราฟความสัมพันธ์ระหว่าง power และขนาดตัวอย่าง" });
   }
 
   // ---------------- report / PDF ----------------
@@ -359,7 +382,7 @@
       <h3>${th ? "2. พารามิเตอร์ที่ใช้" : "2. Input parameters"}</h3>${tableHTML(["Parameter", "Value"], r.params)}
       ${r.compare ? `<h3>${th ? "เปรียบเทียบวิธีอื่น" : "Comparison of methods"}</h3>` + tableHTML(r.compare.head, r.compare.rows) : ""}
       <h3>${th ? "3. ข้อความสำหรับโครงร่างวิจัย / IRB" : "3. Sample size justification"}</h3><p class="methods-text">${esc(r.paragraph)}</p>
-      ${r.curve ? `<h3>${th ? "4. กราฟขนาดตัวอย่างกับความกว้างช่วงเชื่อมั่น" : "4. Precision curve"}</h3><div class="chart">${chartSVG(r.curve)}</div>` : ""}
+      ${r.curve ? `<h3>${th ? "4. " + (r.curve.title || "กราฟขนาดตัวอย่างกับความกว้างช่วงเชื่อมั่น") : (r.curve.type === "power" ? "4. Power curve" : "4. Precision curve")}</h3><div class="chart">${chartSVG(r.curve, st.dropout)}</div>` : ""}
       <h3>${th ? "เอกสารอ้างอิง" : "References"}</h3><ol class="refs sub">${r.refs.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
       <p class="sub">${th ? "หมายเหตุ: ผลนี้เป็นการคำนวณเบื้องต้น ควรยืนยันกับนักสถิติก่อนใช้จริง — นัดหมายปรึกษา: " : "Note: preliminary calculation — please confirm with a statistician. Book a consultation: "}
         <a href="${esc(CONFIG.BOOKING_URL)}">${esc(CONFIG.BOOKING_URL)}</a></p>`;

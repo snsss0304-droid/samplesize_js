@@ -301,7 +301,37 @@
     return { n, lr, lwr: ci[0], upr: ci[1], widthFun: wf };
   }
 
-  const api = { zq, ESh, ESw2, solveN, pwTn, pwT2nN1, pwAnovaN, pwChisqN, pwPn, pwRn, survey, propCI, propPrecision,
+  // ---------------- 13) ROC curves ----------------
+  // 1 ROC เทียบ AUC = 0.5 : Obuchowski (สูตรเดียวกับ pROC::power.roc.test)
+  function varThetaObuchowski(theta, kappa) {
+    const A = qnorm(theta) * 1.414;
+    return 0.0099 * Math.exp(-A * A / 2) * ((5 * A * A + 8) + (A * A + 8) / kappa);
+  }
+  function rocOne(auc, alpha, power, kappa, alt) {
+    const za = qnorm(1 - (alt === "two.sided" ? alpha / 2 : alpha)), zb = qnorm(power);
+    const v0 = 0.0792 * (1 + 1 / kappa), va = varThetaObuchowski(auc, kappa);
+    const nCases = (za * Math.sqrt(v0) + zb * Math.sqrt(va)) ** 2 / (auc - 0.5) ** 2;
+    return { n: nCases, nCases, nControls: kappa * nCases, v0, va };
+  }
+  // 2 ROC : Hanley & McNeil (1982, 1983) พร้อมสหสัมพันธ์ r สำหรับข้อมูลจับคู่
+  function rocTwo(auc1, auc2, alpha, power, kappa, alt, paired, r) {
+    const q = a => [a / (2 - a), 2 * a * a / (1 + a)];
+    const [q11, q21] = q(auc1), [q12, q22] = q(auc2);
+    const za = alt === "two.sided" ? qnorm(1 - alpha / 2) : qnorm(1 - alpha), zb = qnorm(power);
+    const diff = Math.abs(auc1 - auc2);
+    const varDiff = n => {
+      const n0 = kappa * n;
+      const v1 = (auc1 * (1 - auc1) + (n - 1) * (q11 - auc1 * auc1) + (n0 - 1) * (q21 - auc1 * auc1)) / (n * n0);
+      const v2 = (auc2 * (1 - auc2) + (n - 1) * (q12 - auc2 * auc2) + (n0 - 1) * (q22 - auc2 * auc2)) / (n * n0);
+      return paired ? v1 + v2 - 2 * r * Math.sqrt(v1 * v2) : v1 + v2;
+    };
+    const obj = n => diff / Math.sqrt(varDiff(n)) - (za + zb);
+    let nCases;
+    try { nCases = uniroot(obj, 2, 1e6, 1e-10); } catch (e) { nCases = NaN; }
+    return { n: nCases, nCases, nControls: kappa * nCases };
+  }
+
+  const api = { rocOne, rocTwo, varThetaObuchowski, zq, ESh, ESw2, solveN, pwTn, pwT2nN1, pwAnovaN, pwChisqN, pwPn, pwRn, survey, propCI, propPrecision,
     meanPrecision, twoPrecision, meansTest, binomPower, binomTostPower, onePropTest, twoPropTest, chisq, wFrom2x2,
     corTest, corPrecision, iccPrecision, iccTest, cronbach, sensSpec, aucCalc, lrCalc };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
