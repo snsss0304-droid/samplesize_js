@@ -14,23 +14,32 @@
 
   const { CALCS, up, fmt } = window.Calcs;
   const MENU = [
-    ["ประมาณค่า", ["survey", "prop_prec", "mean_prec", "two_prec"]],
-    ["ทดสอบสมมติฐาน", ["means_test", "one_prop_test", "two_prop_test", "chisq", "cor_test"]],
-    ["สหสัมพันธ์ & ความเที่ยง", ["cor_prec", "icc", "cronbach"]],
+    ["ประมาณค่า", ["survey", "krejcie", "prop_prec", "mean_prec", "two_prec"]],
+    ["ทดสอบสมมติฐาน", ["means_test", "mann_whitney", "one_prop_test", "two_prop_test", "ni", "chisq", "cor_test"]],
+    ["ระบาดวิทยา & Regression", ["case_control", "cohort", "survival", "regression"]],
+    ["สหสัมพันธ์ & ความเที่ยง", ["cor_prec", "icc", "kappa", "cronbach"]],
     ["การทดสอบวินิจฉัย", ["sens_spec", "auc", "roc", "lr"]]
   ];
   const GUIDE = [
     ["ประมาณค่า", [["ต้องการหาความชุก / สัดส่วน / อัตราการเกิด", "prop_prec", "เช่น ความชุกของภาวะซึมเศร้าในผู้สูงอายุ"],
       ["ทำแบบสอบถามสำรวจในประชากร", "survey", "สูตร Cochran หรือ Taro Yamane"],
+      ["สำรวจเมื่อทราบจำนวนประชากร ใช้ตาราง Krejcie & Morgan", "krejcie", "Krejcie & Morgan (1970)"],
       ["ต้องการประมาณค่าเฉลี่ย", "mean_prec", "เช่น ค่าเฉลี่ย HbA1c ของผู้ป่วยเบาหวาน"],
       ["ประมาณความแตกต่างระหว่าง 2 กลุ่ม", "two_prec", "Risk difference, Odds ratio, Mean difference"]]],
     ["ทดสอบสมมติฐาน", [["เปรียบเทียบค่าเฉลี่ย 2 กลุ่ม / ก่อน–หลัง / 3 กลุ่มขึ้นไป", "means_test", "t-test, paired t-test, ANOVA"],
+      ["เปรียบเทียบ 2 กลุ่ม ข้อมูลไม่แจกแจงปกติ", "mann_whitney", "Mann-Whitney U test"],
       ["เปรียบเทียบสัดส่วน 2 กลุ่ม", "two_prop_test", "เช่น RCT ผลลัพธ์หาย / ไม่หาย รวมการทดสอบความสมมูล"],
+      ["การรักษาใหม่ไม่ด้อยกว่า หรือสมมูลกับมาตรฐาน", "ni", "Non-inferiority / Equivalence สัดส่วนหรือค่าเฉลี่ย"],
       ["เทียบสัดส่วนกลุ่มเดียวกับค่ามาตรฐาน", "one_prop_test", "เช่น อัตราสำเร็จเทียบเกณฑ์ 70%"],
       ["ความสัมพันธ์ระหว่างตัวแปรกลุ่ม", "chisq", "Chi-square test ตารางไขว้"],
       ["ความสัมพันธ์ระหว่างตัวแปรต่อเนื่อง", "cor_test", "Pearson correlation"]]],
+    ["ระบาดวิทยา & Regression", [["เปรียบเทียบผู้ป่วยกับกลุ่มควบคุมย้อนหลัง", "case_control", "Odds ratio แบบไม่จับคู่หรือจับคู่ 1:1 พร้อม design effect"],
+      ["ติดตามกลุ่มสัมผัสกับไม่สัมผัสปัจจัย", "cohort", "Relative risk พร้อม design effect"],
+      ["เปรียบเทียบระยะเวลาจนเกิดเหตุการณ์ 2 กลุ่ม", "survival", "Log-rank test, hazard ratio"],
+      ["หาปัจจัยที่สัมพันธ์กับผลลัพธ์แบบหลายตัวแปร", "regression", "Linear, logistic, Cox หรือกฎ EPV"]]],
     ["สหสัมพันธ์ & ความเที่ยง", [["ประมาณค่าสหสัมพันธ์ให้แม่นยำ", "cor_prec", "Pearson, Spearman, Kendall"],
       ["ความเที่ยงระหว่างผู้ประเมิน / วัดซ้ำ", "icc", "Intraclass correlation (ICC)"],
+      ["ความสอดคล้องระหว่างผู้ประเมิน 2 คน ผล 2 ค่า", "kappa", "Cohen's Kappa"],
       ["ความเชื่อมั่นของแบบสอบถาม", "cronbach", "Cronbach's alpha"]]],
     ["การทดสอบวินิจฉัย", [["ความไว / ความจำเพาะ", "sens_spec", "Sensitivity, Specificity"],
       ["ความสามารถในการจำแนกโรค", "auc", "พื้นที่ใต้โค้ง ROC (AUC)"],
@@ -55,7 +64,7 @@
     menu.innerHTML = `<a href="#/" data-route="home">หน้าแรก</a>` +
       MENU.map(([g, ids], i) => `<div class="dd" data-dd="${i}"><button type="button" aria-expanded="false">${g}</button><div class="dd-panel">` +
         ids.map(id => `<a href="#/calc/${id}" data-route="${id}">${esc(CALCS[id].title)}</a>`).join("") + `</div></div>`).join("") +
-      `<a href="#/about" data-route="about">วิธีใช้ &amp; ติดต่อ</a>` + bookingLink("btn btn-sm btn-booking-m");
+      `<a href="#/about" data-route="about">วิธีใช้</a>` + bookingLink("btn btn-sm btn-booking-m");
     const nb = $("#nav-booking");
     nb.href = CONFIG.BOOKING_URL;
     nb.innerHTML = ICON.cal + "<span>นัดปรึกษานักสถิติ</span>";
@@ -88,7 +97,7 @@
       <section class="hero"><div class="hero-grid">
         <div>
           <h1>คำนวณขนาดตัวอย่างก่อนพบนักสถิติ</h1>
-          <p class="lead">สำหรับแพทย์และนักวิจัย ครอบคลุม 16 รูปแบบการศึกษา ได้ทั้งตัวเลขที่ต้องเก็บจริง ข้อความระเบียบวิธีวิจัยไทย/อังกฤษสำหรับโครงร่างและ IRB และรายงาน PDF สำหรับแนบตอนนัดหมาย</p>
+          <p class="lead">สำหรับแพทย์และนักวิจัย ครอบคลุม 24 รูปแบบการศึกษา ได้ทั้งตัวเลขที่ต้องเก็บจริง ข้อความระเบียบวิธีวิจัยไทย/อังกฤษสำหรับโครงร่างและ IRB และรายงาน PDF สำหรับแนบตอนนัดหมาย</p>
           <div class="actions">${bookingLink("btn")}<a class="btn btn-outline" href="#/about">วิธีใช้งาน</a></div>
         </div>
         <div class="card hero-card">
@@ -118,7 +127,7 @@
         <p><b>Precision-based (ประมาณค่า)</b> ใช้เมื่อเป้าหมายคือการประมาณค่า เช่น ความชุก ความไว ค่า ICC ให้ได้ช่วงเชื่อมั่นแคบพอที่จะมีความหมายทางคลินิก (Bland, 2009)</p></div>
       <div class="card"><h2>ข้อควรระวัง</h2><ul>
         <li>ผลการคำนวณขึ้นกับค่าที่กรอก ควรอ้างอิงแหล่งที่มาของทุกค่าในโครงร่างวิจัย</li>
-        <li>แบบแผนการวิจัยที่ซับซ้อน เช่น cluster RCT, non-inferiority ที่มีหลายจุดวัด, survival analysis, regression หลายตัวแปร หรือ repeated measures ควรปรึกษานักสถิติโดยตรง</li>
+        <li>แบบแผนการวิจัยที่ซับซ้อน เช่น cluster RCT, non-inferiority ที่มีหลายจุดวัด, survival ที่มี competing risks, แบบจำลองทำนาย หรือ repeated measures ควรปรึกษานักสถิติโดยตรง</li>
         <li>หากผลลัพธ์ต่างจากโปรแกรมอื่นเล็กน้อย มักเกิดจากการใช้สูตรประมาณต่างกัน หรือการปัดเศษ</li></ul></div>
       <div class="card"><h2>ติดต่อ</h2><p>${esc(CONFIG.UNIT)}<br>อีเมล: <a href="mailto:${esc(CONFIG.CONTACT)}">${esc(CONFIG.CONTACT)}</a></p>${bookingLink("btn")}</div>
     </div>`;
@@ -220,20 +229,20 @@
     if (!r.groups.every(g => isFinite(g.n) && g.n > 0)) throw new Error("ไม่สามารถคำนวณได้ด้วยค่าที่กำหนด กรุณาตรวจสอบพารามิเตอร์");
     const d = st.dropout / 100;
     r.req = r.groups.map(g => up(g.n));
-    r.fin = r.req.map(n => Math.ceil(n / (1 - d)));
+    r.fin = r.req.map(n => Math.min(up(n / (1 - d)), r.cap || Infinity));      // r.cap = จำนวนประชากร (ถ้ามี)
     r.totalReq = r.req.reduce((a, b) => a + b, 0);
     r.totalFin = r.fin.reduce((a, b) => a + b, 0);
     r.paragraph = paragraph(r, st);
     return r;
   }
   function paragraph(r, st) {
-    const d = st.dropout, multi = r.groups.length > 1;
+    const d = st.dropout, multi = r.groups.length > 1, uTh = r.unitTh || "คน", uEn = r.unitEn || "participants";
     if (st.lang === "th") {
-      const add = d > 0 ? ` และเมื่อเผื่อการสูญหายของข้อมูล (dropout) ร้อยละ ${d} จึงต้องเก็บข้อมูลทั้งสิ้น ${fmt(r.totalFin)} คน` +
-        (multi ? ` (${r.groups.map((g, i) => `${g.th} ${fmt(r.fin[i])} คน`).join(", ")})` : "") : "";
+      const add = d > 0 ? ` และเมื่อเผื่อการสูญหายของข้อมูล (dropout) ร้อยละ ${d} จึงต้องเก็บข้อมูลทั้งสิ้น ${fmt(r.totalFin)} ${uTh}` +
+        (multi ? ` (${r.groups.map((g, i) => `${g.th} ${fmt(r.fin[i])} ${uTh}`).join(", ")})` : "") : "";
       return r.textTh + add;
     }
-    const add = d > 0 ? ` Allowing for an anticipated dropout rate of ${d}%, a total of ${fmt(r.totalFin)} participants` +
+    const add = d > 0 ? ` Allowing for an anticipated dropout rate of ${d}%, a total of ${fmt(r.totalFin)} ${uEn}` +
       (multi ? ` (${r.groups.map((g, i) => `${g.en || "group " + (i + 1)} = ${fmt(r.fin[i])}`).join(", ")})` : "") + " will be recruited." : "";
     return r.textEn + add;
   }
@@ -281,7 +290,7 @@
       });
     } else if (st.tab === "params") {
       p.innerHTML = tableHTML(["Parameter", "Value"], r.params) +
-        (r.compare ? `<h3 style="font-size:16px;margin:8px 0 8px">เปรียบเทียบผลจากวิธีอื่น (เพื่อประกอบการตัดสินใจ)</h3>` + tableHTML(r.compare.head, r.compare.rows) : "");
+        (r.compare ? `<h3 style="font-size:16px;margin:8px 0 8px">${esc(r.compare.title || "เปรียบเทียบผลจากวิธีอื่น (เพื่อประกอบการตัดสินใจ)")}</h3>` + tableHTML(r.compare.head, r.compare.rows) : "");
     } else if (st.tab === "formula") {
       p.innerHTML = `<div class="formula">${r.formula}</div>`;
       typeset(p);
@@ -327,7 +336,7 @@
     const grid = yt.map(v => `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f4e6e3"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${o.yfmt(v, yt)}</text>`).join("") +
       xt.map(v => `<text x="${X(v)}" y="${H - B + 20}" text-anchor="middle">${o.xfmt(v)}</text>`).join("");
     const lines = o.series.map(sr => `<path d="${sr.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("")}" fill="none" stroke="${sr.color}" stroke-width="${sr.width || 3}" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ""} stroke-linejoin="round"/>`).join("");
-    const pt = o.point, lx = pt ? X(pt.x) : 0, ly = pt ? Y(pt.y) : 0, anchorEnd = lx > W * 0.6;
+    const pt = o.point, lx = pt ? X(pt.x) : 0, ly = pt ? Y(pt.y) : 0, anchorEnd = o.labelLeft !== undefined ? o.labelLeft : lx > W * 0.6;
     const legend = o.series.concat(o.hlineLabel ? [{ color: "#7a6570", dash: "6 5", label: o.hlineLabel, width: 1.5 }] : [])
       .map((sr, i) => `<line x1="0" x2="24" y1="${6 + i * 20}" y2="${6 + i * 20}" stroke="${sr.color}" stroke-width="${sr.width || 3}" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ""}/><text x="32" y="${10 + i * 20}">${esc(sr.label)}</text>`).join("");
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">${grid}
@@ -341,6 +350,7 @@
   }
   function chartSVG(cv, dropout = 0) {
     if (cv.type === "power") return powerChart(cv, dropout);
+    if (cv.type === "n") return sizeChart(cv, dropout);
     const n0 = up(cv.n), lo = Math.max(cv.min, n0 * 0.25), hi = Math.max(n0 * 2.5, cv.min + 20);
     const pts = [];
     for (let i = 0; i <= 120; i++) { const n = lo + (hi - lo) * i / 120; let w; try { w = cv.fun(n); } catch { w = NaN; } if (isFinite(w)) pts.push([n, w]); }
@@ -349,6 +359,17 @@
       point: { x: n0, y: w0, label: `n = ${fmt(n0)} · ความกว้าง ${w0.toFixed(3)}` }, xlab: cv.xlab, ylab: "ความกว้างช่วงเชื่อมั่น (CI width)",
       xfmt: v => fmt(v), yfmt: (v, t) => v.toFixed(Math.min(4, t.length > 1 ? Math.max(0, -Math.floor(Math.log10(t[1] - t[0])) + 1) : 2)),
       aria: "กราฟความกว้างช่วงเชื่อมั่นตามขนาดตัวอย่าง" });
+  }
+  // กราฟขนาดตัวอย่างของหัวข้อใน js/topics/ : cv.fun(x) คืนค่า n ของแต่ละกลุ่ม
+  function sizeChart(cv, dropout) {
+    const cap = cv.key === "N" ? x => x : () => Infinity;
+    const tot = (x, d) => cv.fun(x).map(n => Math.min(up(n / (1 - d / 100)), cap(x))).reduce((a, b) => a + b, 0);
+    const line = d => cv.x.map(x => { try { return [x, tot(x, d)]; } catch { return [x, NaN]; } }).filter(p => isFinite(p[1]));
+    const fin = line(dropout), y = tot(cv.at, dropout), down = fin.length > 1 && fin[0][1] > fin[fin.length - 1][1];
+    const series = [{ pts: fin, color: "#B85200", label: dropout > 0 ? `รวมเผื่อ dropout ${dropout}%` : "ขนาดตัวอย่างรวม" }];
+    if (dropout > 0) series.push({ pts: line(0), color: "#7a6570", dash: "6 5", width: 2, label: "ขั้นต่ำ (ไม่เผื่อ dropout)" });
+    return lineChart({ series, yZero: true, legendLeft: !down, labelLeft: !down && cv.at > cv.x[0] + (cv.x[cv.x.length - 1] - cv.x[0]) * 0.15, point: { x: cv.at, y, label: `n = ${fmt(y)}` }, xlab: cv.xlab, ylab: "ขนาดตัวอย่างรวม (n)",
+      xfmt: cv.xfmt, yfmt: v => fmt(v), aria: `กราฟขนาดตัวอย่างตาม${cv.xlab}` });
   }
   function powerChart(cv, dropout) {
     const d = dropout / 100, base = [], fin = [];
@@ -382,7 +403,7 @@
       <h3>${th ? "2. พารามิเตอร์ที่ใช้" : "2. Input parameters"}</h3>${tableHTML(["Parameter", "Value"], r.params)}
       ${r.compare ? `<h3>${th ? "เปรียบเทียบวิธีอื่น" : "Comparison of methods"}</h3>` + tableHTML(r.compare.head, r.compare.rows) : ""}
       <h3>${th ? "3. ข้อความสำหรับโครงร่างวิจัย / IRB" : "3. Sample size justification"}</h3><p class="methods-text">${esc(r.paragraph)}</p>
-      ${r.curve ? `<h3>${th ? "4. " + (r.curve.title || "กราฟขนาดตัวอย่างกับความกว้างช่วงเชื่อมั่น") : (r.curve.type === "power" ? "4. Power curve" : "4. Precision curve")}</h3><div class="chart">${chartSVG(r.curve, st.dropout)}</div>` : ""}
+      ${r.curve ? `<h3>${th ? "4. " + (r.curve.title || "กราฟขนาดตัวอย่างกับความกว้างช่วงเชื่อมั่น") : (r.curve.type === "power" ? "4. Power curve" : r.curve.type === "n" ? "4. Sample size curve" : "4. Precision curve")}</h3><div class="chart">${chartSVG(r.curve, st.dropout)}</div>` : ""}
       <h3>${th ? "เอกสารอ้างอิง" : "References"}</h3><ol class="refs sub">${r.refs.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
       <p class="sub">${th ? "หมายเหตุ: ผลนี้เป็นการคำนวณเบื้องต้น ควรยืนยันกับนักสถิติก่อนใช้จริง — นัดหมายปรึกษา: " : "Note: preliminary calculation — please confirm with a statistician. Book a consultation: "}
         <a href="${esc(CONFIG.BOOKING_URL)}">${esc(CONFIG.BOOKING_URL)}</a></p>`;

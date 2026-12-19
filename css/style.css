@@ -42,7 +42,7 @@ button, input, select { font: inherit; color: inherit; }
 .btn-outline:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .btn-sm { min-height: 38px; padding: 6px 16px; font-size: 15px; }
 .btn-block { width: 100%; }
-.nav .btn-booking { margin-left: auto; }
+.nav .btn-booking { margin-left: auto; flex: none; white-space: nowrap; }
 .burger { display: none; margin-left: auto; background: none; border: 1px solid var(--line); border-radius: 10px; width: 44px; height: 40px; cursor: pointer; }
 .burger span { display: block; width: 18px; height: 2px; background: var(--ink); margin: 4px auto; border-radius: 2px; }
 .icon { width: 18px; height: 18px; flex: none; }
@@ -70,7 +70,7 @@ button, input, select { font: inherit; color: inherit; }
 .guide-q { font-weight: 500; line-height: 1.45; }
 
 /* ---------- calculator page ---------- */
-.calc { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; padding: 24px 0 48px; align-items: start; }
+.calc { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; padding-top: 24px; padding-bottom: 48px; align-items: start; }
 .calc > * { min-width: 0; }
 .side { position: sticky; top: 80px; padding: 20px; max-height: calc(100vh - 96px); overflow: auto; }
 .side h2 { font-size: 18px; margin-bottom: 12px; }
@@ -141,7 +141,7 @@ dialog.report::backdrop { background: rgba(58, 42, 51, .45); }
 #print-area h2 { font-size: 20px; }
 
 /* ---------- mobile ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 1260px) {
   .burger { display: block; }
   .nav .btn-booking { display: none; }
   .menu { display: none; position: absolute; top: 64px; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line);
@@ -152,7 +152,13 @@ dialog.report::backdrop { background: rgba(58, 42, 51, .45); }
   .dd > button::after { display: none; }
   .menu .btn-booking-m { display: flex; margin-top: 8px; }
 }
-@media (min-width: 1101px) { .btn-booking-m { display: none !important; } }
+@media (min-width: 1261px) { .btn-booking-m { display: none !important; } }
+@media (min-width: 1261px) {            /* เมนูมี 5 หมวด: ย่อให้พอดีความกว้างหน้าเว็บ */
+  .menu { gap: 0; }
+  .menu > a, .dd > button { font-size: 14px; padding: 8px 6px; }
+  .dd > button::after { margin-left: 4px; }
+  .brand { margin-right: 4px; }
+}
 @media (max-width: 860px) {
   .hero { padding: 32px 20px 24px; }
   .hero-grid { grid-template-columns: 1fr; gap: 24px; }
