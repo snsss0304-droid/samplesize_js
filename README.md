@@ -17,6 +17,8 @@ js/topics/          8 เครื่องคำนวณเพิ่มเต�
   topic4_kappa.js                        Cohen's Kappa
   topic5_regression.js                   Linear, Logistic, Cox, EPV
   topic6_mannwhitney_krejcie.js          Mann-Whitney และ Krejcie & Morgan
+js/art.js           ไอคอนน่ารักของแต่ละหมวด (SVG)
+img/                ภาพแบนเนอร์ โลโก้ภาควิชา และไอคอนแท็บเบราว์เซอร์
 js/app.js           เมนู หน้าแรก หน้าเครื่องคำนวณ กราฟ รายงาน PDF — แก้ลิงก์นัดหมาย/อีเมลที่ CONFIG ด้านบนไฟล์
 vendor/katex/       ตัวแสดงสูตรคณิตศาสตร์ (KaTeX, MIT license) — โหลดเมื่อเปิดแท็บ "สูตรที่ใช้"
 shinylive-sw.js     ตัวยกเลิก service worker ของเวอร์ชัน Shinylive เดิม (คงไว้สักระยะ)

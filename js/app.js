@@ -8,7 +8,9 @@
   const CONFIG = {
     BOOKING_URL: "https://snsss0304-droid.github.io/goodnam304/",   // หน้านัดหมายปรึกษานักสถิติ
     CONTACT: "sansanee.sur@mahidol.ac.th",                          // อีเมลติดต่อ
-    UNIT: "หน่วยให้คำปรึกษาทางสถิติ"                                    // ชื่อหน่วยงาน
+    UNIT: "หน่วยให้คำปรึกษาทางสถิติ",                                    // ชื่อหน่วยงาน
+    KICK: "บริการให้คำปรึกษาด้านสถิติและการวิจัย",                      // ข้อความเหนือหัวเรื่องหน้าแรก
+    DEPT: "ภาควิชากุมารเวชศาสตร์"                                      // ชื่อภาควิชาใต้หัวเรื่องหน้าแรก
   };
   // -------------------------------------------------
 
@@ -20,6 +22,9 @@
     ["สหสัมพันธ์ & ความเที่ยง", ["cor_prec", "icc", "kappa", "cronbach"]],
     ["การทดสอบวินิจฉัย", ["sens_spec", "auc", "roc", "lr"]]
   ];
+  // ไอคอนและสีของแต่ละหมวด (ลำดับเดียวกับ MENU) : ชื่อไอคอนใน art.js, ชื่อสีใน style.css
+  const LOOK = [["bars", "teal"], ["clip", "blue"], ["trend", "coral"], ["agree", "orange"], ["lens", "berry"]];
+  const GUIDE_COLS = [[0, 4], [1], [2, 3]];             // การจัดหมวดลง 3 คอลัมน์บนหน้าแรก
   const GUIDE = [
     ["ประมาณค่า", [["ต้องการหาความชุก / สัดส่วน / อัตราการเกิด", "prop_prec", "เช่น ความชุกของภาวะซึมเศร้าในผู้สูงอายุ"],
       ["ทำแบบสอบถามสำรวจในประชากร", "survey", "สูตร Cochran หรือ Taro Yamane"],
@@ -60,6 +65,8 @@
 
   // ---------------- navbar ----------------
   function buildNav() {
+    document.body.insertAdjacentHTML("afterbegin", Art.sprite());
+    $(".brand").insertAdjacentHTML("afterbegin", Art.icon("calc"));
     const menu = $("#menu");
     menu.innerHTML = `<a href="#/" data-route="home">หน้าแรก</a>` +
       MENU.map(([g, ids], i) => `<div class="dd" data-dd="${i}"><button type="button" aria-expanded="false">${g}</button><div class="dd-panel">` +
@@ -93,29 +100,34 @@
 
   // ---------------- pages ----------------
   function homePage() {
-    return `<div class="container">
-      <section class="hero"><div class="hero-grid">
-        <div>
-          <h1>คำนวณขนาดตัวอย่างก่อนพบนักสถิติ</h1>
-          <p class="lead">สำหรับแพทย์และนักวิจัย ครอบคลุม 24 รูปแบบการศึกษา ได้ทั้งตัวเลขที่ต้องเก็บจริง ข้อความระเบียบวิธีวิจัยไทย/อังกฤษสำหรับโครงร่างและ IRB และรายงาน PDF สำหรับแนบตอนนัดหมาย</p>
-          <div class="actions">${bookingLink("btn")}<a class="btn btn-outline" href="#/about">วิธีใช้งาน</a></div>
-        </div>
-        <div class="card hero-card">
-          <h2>ใช้งาน 3 ขั้นตอน</h2>
-          <ol class="steps">
-            <li><span class="step-num">1</span><div><b>เลือกรูปแบบการศึกษา</b><div class="sub">จากคำถามวิจัยด้านล่างหรือเมนูด้านบน</div></div></li>
-            <li><span class="step-num">2</span><div><b>กรอกค่าจากวรรณกรรมหรือ pilot study</b><div class="sub">ได้ขนาดตัวอย่างพร้อมเผื่อ dropout ทันที</div></div></li>
-            <li><span class="step-num">3</span><div><b>บันทึกรายงาน PDF แล้วนัดหมาย</b><div class="sub">แนบรายงานมากับแบบฟอร์มนัดหมาย</div></div></li>
-          </ol>
-        </div>
-      </div></section>
-      <h2 class="section-title">งานวิจัยของคุณต้องการทำอะไร</h2>
-      <div class="guide">${GUIDE.map(([g, items]) => `<div class="card guide-group"><h3>${g}</h3>` +
-        items.map(([q, id, sub]) => `<a class="guide-item" href="#/calc/${id}"><div class="guide-q">${q}</div><div class="sub">${sub}</div></a>`).join("") + `</div>`).join("")}</div>
-    </div>`;
+    const step = (n, t, d) => `<li class="card"><span class="step-num">${n}</span><div><b>${t}</b><div class="sub">${d}</div></div></li>`;
+    const group = k => { const [g, items] = GUIDE[k], [ic, col] = LOOK[k];
+      return `<div class="card guide-group c-${col}" style="order:${k}"><div class="guide-head">${Art.icon(ic)}<h3>${g}</h3></div>` +
+        items.map(([q, id, sub]) => `<a class="guide-item" href="#/calc/${id}"><div class="guide-q">${q}</div><div class="sub">${sub}</div></a>`).join("") + `</div>`; };
+    return `<section class="banner"><div class="container"><div class="banner-txt">
+        <div class="logo"><img src="img/logo.webp" width="327" height="134" alt="คณะแพทยศาสตร์ศิริราชพยาบาล ภาควิชากุมารเวชศาสตร์ · Siriraj Kids"></div>
+        <span class="kick">${esc(CONFIG.KICK)}</span>
+        <h1>คำนวณขนาดตัวอย่างก่อนพบนักสถิติ</h1>
+        <p class="dept">${esc(CONFIG.DEPT)}</p>
+        <p class="lead">สำหรับแพทย์และนักวิจัย ครอบคลุม 24 รูปแบบการศึกษา ได้ทั้งตัวเลขที่ต้องเก็บจริง ข้อความระเบียบวิธีวิจัยไทย/อังกฤษสำหรับโครงร่างและ IRB และรายงาน PDF สำหรับแนบตอนนัดหมาย</p>
+        <div class="actions">${bookingLink("btn")}<a class="btn btn-outline" href="#/about">วิธีใช้งาน</a></div>
+      </div></div></section>
+      <div class="fade"><div class="container">
+        <h2 class="section-title">ใช้งาน 3 ขั้นตอน</h2>
+        <ol class="steps steps-row">
+          ${step(1, "เลือกรูปแบบการศึกษา", "จากคำถามวิจัยด้านล่างหรือเมนูด้านบน")}
+          ${step(2, "กรอกค่าจากวรรณกรรมหรือ pilot study", "ได้ขนาดตัวอย่างพร้อมเผื่อ dropout ทันที")}
+          ${step(3, "บันทึกรายงาน PDF แล้วนัดหมาย", "แนบรายงานมากับแบบฟอร์มนัดหมาย")}
+        </ol>
+        <h2 class="section-title">งานวิจัยของคุณต้องการทำอะไร</h2>
+        <div class="guide">${GUIDE_COLS.map(c => `<div class="guide-col">${c.map(group).join("")}</div>`).join("")}</div>
+      </div></div>`;
   }
+  const pageHead = (ic, col, kick, title, sub) =>
+    `<div class="page-head c-${col}"><div><span class="kick">${kick}</span><h1>${esc(title)}</h1><p>${esc(sub)}</p></div>${Art.icon(ic, "page-art")}</div>`;
   function aboutPage() {
     return `<div class="container about">
+      ${pageHead("calc", "orange", "คู่มือ", "วิธีใช้งานและข้อควรรู้", "อ่านก่อนเริ่มคำนวณ ใช้เวลาไม่ถึง 2 นาที")}
       <div class="card"><h2>วิธีใช้งาน</h2><ol class="steps">
         <li><span class="step-num">1</span><div>เลือกรูปแบบการศึกษาจากหน้าแรกหรือเมนูด้านบน</div></li>
         <li><span class="step-num">2</span><div>กรอกค่าพารามิเตอร์ที่ได้จากการทบทวนวรรณกรรมหรือ pilot study (เช่น สัดส่วน, SD, ขนาดอิทธิพล)</div></li>
@@ -180,7 +192,9 @@
     const c = CALCS[id];
     const groups = [];
     const st = STATE[id] || (STATE[id] = { v: defaults(c.fields), dropout: 10, lang: "th", tab: "text" });
+    const k = Math.max(0, MENU.findIndex(m => m[1].includes(id)));
     const html = `<div class="container calc">
+      ${pageHead(LOOK[k][0], LOOK[k][1], MENU[k][0], c.title, c.subtitle)}
       <aside class="card side">
         <h2>กำหนดค่าพารามิเตอร์</h2>
         <form id="calc-form" novalidate>
@@ -195,7 +209,6 @@
         <div class="booking-box">ต้องการให้นักสถิติตรวจสอบผล?<br>${bookingLink("")}<br><span class="sub">แนบไฟล์ PDF รายงานนี้มาพร้อมการนัดหมายได้</span></div>
       </aside>
       <section>
-        <div class="page-head"><h1>${esc(c.title)}</h1><p>${esc(c.subtitle)}</p></div>
         <div id="out"></div>
       </section>
     </div>`;
@@ -214,7 +227,7 @@
       st.dropout = +dr.value;
       st.lang = form.querySelector("input[name=lang]:checked").value;
       applyShow();
-      clearTimeout(timer); timer = setTimeout(() => renderResult(id), el.type === "range" ? 60 : 150);
+      clearTimeout(timer); timer = setTimeout(() => renderResult(id), el.type === "range" ? 60 : el.name === "lang" ? 0 : 150);
     });
     form.addEventListener("submit", e => e.preventDefault());
     $("#open-report").addEventListener("click", () => openReport(id));
